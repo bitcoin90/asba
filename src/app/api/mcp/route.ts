@@ -9,6 +9,14 @@ import { TOOLS, dispatchTool } from "@/lib/mcpTools";
 
 const LATEST_PROTOCOL = "2025-06-18";
 
+/** أصل الموقع من ترويسات الطلب — ليبني الأدوات روابط مطلقة صحيحة خلف نطاق Vercel */
+function originOf(req: NextRequest): string {
+  const host = req.headers.get("x-forwarded-host") || req.headers.get("host");
+  if (!host) return req.nextUrl.origin;
+  const proto = req.headers.get("x-forwarded-proto") || (/^(localhost|127\.|\[::1\])/.test(host) ? "http" : "https");
+  return `${proto}://${host}`;
+}
+
 function jsonrpc(id: unknown, result: unknown) {
   return NextResponse.json({ jsonrpc: "2.0", id, result });
 }
@@ -63,7 +71,7 @@ export async function POST(req: NextRequest) {
       return jsonrpc(id, {
         protocolVersion: version,
         capabilities: { tools: {} },
-        serverInfo: { name: "asba-blog", title: "خادم MCP لمدونة ASBA AI", version: "1.0.0" },
+        serverInfo: { name: "asba-blog", title: "خادم MCP لمدونة ASBA AI", version: "1.1.0" },
       });
     }
 
@@ -88,7 +96,7 @@ export async function POST(req: NextRequest) {
         });
       }
       try {
-        const r = await dispatchTool(name, (params?.arguments as Record<string, any>) || {});
+        const r = await dispatchTool(name, (params?.arguments as Record<string, any>) || {}, originOf(req));
         return jsonrpc(id, { content: [{ type: "text", text: r.text }], ...(r.isError ? { isError: true } : {}) });
       } catch (e: any) {
         return jsonrpc(id, { content: [{ type: "text", text: e?.message || "خطأ داخلي" }], isError: true });

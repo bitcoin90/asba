@@ -3,15 +3,33 @@
 import { useCallback, useEffect, useState } from "react";
 import { fetchJson, PageHeader, Spinner, StatusBanner } from "@/components/admin/adminui";
 
-const TOOLS_LIST: { name: string; desc: string }[] = [
-  { name: "create_post", desc: "إنشاء مقال جديد — يكتب المحتوى بـ Markdown ويُحول تلقائيًا إلى تنسيق المدونة، ويُحفظ كمسودة افتراضيًا" },
-  { name: "update_post", desc: "تعديل مقال موجود — تغيير العنوان أو المحتوى أو التصنيف أو الحالة (مثل نشر مسودة)" },
-  { name: "list_posts", desc: "عرض المقالات ومعرفاتها وحالاتها — خطوة قبل التعديل" },
-  { name: "get_post", desc: "قراءة مقال كاملًا بالمحتوى" },
-  { name: "delete_post", desc: "حذف نهائي — يتطلب تأكيدًا صريحًا confirm: true" },
-  { name: "list_categories", desc: "عرض التصنيفات المتاحة وعدد مقالاتها" },
-  { name: "blog_stats", desc: "إحصائيات المدونة: عدد المقالات والمشاهدات والتصنيفات" },
+const TOOLS_LIST: { group: string; name: string; desc: string }[] = [
+  // المقالات
+  { group: "المقالات", name: "create_post", desc: "إنشاء مقال كامل — المحتوى بصيغة HTML مباشرة (h2، فقرات، قوائم، صور، جداول) أو Markdown يُحول تلقائيًا، مع غلاف ووسوم وSEO — يُحفظ كمسودة افتراضيًا" },
+  { group: "المقالات", name: "update_post", desc: "تعديل مقال — المحتوى أو التصنيف أو الغلاف أو الحالة أو رابط المقال" },
+  { group: "المقالات", name: "publish_post", desc: "نشر مسودة فورًا لتصبح متاحة للعامة" },
+  { group: "المقالات", name: "list_posts", desc: "عرض المقالات ومعرفاتها وحالاتها — خطوة قبل التعديل" },
+  { group: "المقالات", name: "get_post", desc: "قراءة مقال كاملًا بمحتواه" },
+  { group: "المقالات", name: "delete_post", desc: "حذف نهائي — يتطلب تأكيدًا صريحًا confirm: true" },
+  // الوسائط
+  { group: "الوسائط", name: "upload_image", desc: "رفع صورة إلى مكتبة الوسائط (base64 أو رابط مباشر) وإرجاع رابطها للتضمين داخل المقالات أو كغلاف" },
+  { group: "الوسائط", name: "list_media", desc: "عرض صور مكتبة الوسائط بروابطها — لإعادة الاستخدام بدل رفع نسخة مكررة" },
+  { group: "الوسائط", name: "delete_media", desc: "حذف صورة نهائيًا — يؤكد بـ confirm: true" },
+  // التصنيفات
+  { group: "التصنيفات", name: "list_categories", desc: "عرض التصنيفات المتاحة وعدد مقالاتها" },
+  { group: "التصنيفات", name: "create_category", desc: "إنشاء تصنيف جديد — يُولد رابطه المختصر تلقائيًا" },
+  { group: "التصنيفات", name: "update_category", desc: "تعديل اسم أو رابط تصنيف دون كسر روابطه القديمة" },
+  { group: "التصنيفات", name: "delete_category", desc: "حذف تصنيف — مقالاته تبقى بلا تصنيف (لا تُحذف)" },
+  // الروابط المختصرة
+  { group: "الروابط المختصرة", name: "create_short_link", desc: "إنشاء رابط مختصر ‎/s/كود على دومين موقعك مع عداد نقرات — لأي رابط داخلي أو خارجي" },
+  { group: "الروابط المختصرة", name: "list_short_links", desc: "عرض الروابط المختصرة وعدد نقرات كل رابط" },
+  { group: "الروابط المختصرة", name: "delete_short_link", desc: "حذف رابط مختصر نهائيًا — يؤكد بـ confirm: true" },
+  // معلومات
+  { group: "المعلومات", name: "get_site_info", desc: "نظرة شاملة للإيجنت على المدونة: الاسم والرابط والإحصائيات والتصنيفات وأحدث المقالات — أول أداة يستدعيها الإيجنت" },
+  { group: "المعلومات", name: "blog_stats", desc: "إحصائيات كاملة: المقالات والمشاهدات والتصنيفات والصور والروابط المختصرة ونقراتها" },
 ];
+
+const GROUP_ORDER = ["المقالات", "الوسائط", "التصنيفات", "الروابط المختصرة", "المعلومات"];
 
 export default function McpPage() {
   const [key, setKey] = useState("");
@@ -77,7 +95,7 @@ export default function McpPage() {
     <>
       <PageHeader
         title="اتصال الإيجنت الذكي (MCP)"
-        desc="اربط مدونتك بأي إيجنت ذكاء اصطناعي عبر بروتوكول MCP ليكتب المقالات ويديرها نيابة عنك — رابط خادم واحد ومفتاح خاص."
+        desc="اربط مدونتك بأي إيجنت ذكاء اصطناعي عبر بروتوكول MCP — 18 أداة كاملة: كتابة مقالات HTML، رفع صور، تصنيفات، روابط مختصرة، وكل ما يلزم ليكتب وينشر نيابة عنك."
       />
       <StatusBanner status={status} />
 
@@ -151,19 +169,26 @@ export default function McpPage() {
           {/* الأدوات المتاحة */}
           <div className="card p-5">
             <h3 className="mb-4 text-sm font-bold text-zinc-700 dark:text-zinc-300">الأدوات المتاحة للإيجنت ({TOOLS_LIST.length})</h3>
-            <ul className="space-y-3">
-              {TOOLS_LIST.map((t) => (
-                <li key={t.name} className="flex flex-wrap items-start gap-2 border-b border-zinc-100 pb-3 last:border-0 last:pb-0 dark:border-zinc-800">
-                  <code className="rounded bg-zinc-100 px-2 py-1 text-xs font-bold text-[var(--brand)] dark:bg-zinc-800" dir="ltr">
-                    {t.name}
-                  </code>
-                  <span className="flex-1 text-xs leading-6 text-zinc-600 dark:text-zinc-400">{t.desc}</span>
-                </li>
+            <div className="space-y-5">
+              {GROUP_ORDER.map((g) => (
+                <div key={g}>
+                  <p className="mb-2 text-xs font-black tracking-wide text-[var(--brand)]">{g}</p>
+                  <ul className="space-y-3">
+                    {TOOLS_LIST.filter((t) => t.group === g).map((t) => (
+                      <li key={t.name} className="flex flex-wrap items-start gap-2 border-b border-zinc-100 pb-3 last:border-0 last:pb-0 dark:border-zinc-800">
+                        <code className="rounded bg-zinc-100 px-2 py-1 text-xs font-bold text-[var(--brand)] dark:bg-zinc-800" dir="ltr">
+                          {t.name}
+                        </code>
+                        <span className="flex-1 text-xs leading-6 text-zinc-600 dark:text-zinc-400">{t.desc}</span>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
               ))}
-            </ul>
+            </div>
             <p className="mt-4 rounded-lg bg-blue-50 p-3 text-xs leading-6 text-blue-800 dark:bg-blue-950/40 dark:text-blue-300">
-              💡 نصيحة: اطلب من الإيجنت دائمًا حفظ المقالات كمسودة أولًا وستراها في صفحة المقالات لمراجعتها ونشرها —
-              أو اسمح له بالنشر المباشر بطلب status=published.
+              💡 نصيحة: الإيجنت يكتب المقالات بصيغة HTML مباشرة (عناوين وقوائم وصور وجداول)، ويرفع أي صورة يحتاجها بنفسه عبر upload_image ويضعها داخل المقال أو كغلاف.
+              اطلب حفظ المقالات كمسودة أولًا لمراجعتها، أو اسمح بالنشر المباشر بطلب status=published.
             </p>
           </div>
         </>
